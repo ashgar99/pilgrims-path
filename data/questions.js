@@ -391,12 +391,17 @@
   function hash(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); }
 
   const QUESTIONS = [];
-  Object.keys(BANK).forEach(theme => {
-    BANK[theme].forEach(row => {
-      const [f, d, q, o, a, r, n, b] = row;
-      QUESTIONS.push({ id: theme + "-" + hash(q + "|" + (o ? o.join("|") : "")), theme, f, d, q, o, a, r, n, b });
+  // Adds a bank shaped like BANK above. Other question files call this too.
+  function addQuestions(bank) {
+    Object.keys(bank).forEach(theme => {
+      bank[theme].forEach(row => {
+        const [f, d, q, o, a, r, n, b] = row;
+        QUESTIONS.push({ id: theme + "-" + hash(q + "|" + (o ? o.join("|") : "")), theme, f, d, q, o, a, r, n, b });
+      });
     });
-  });
+  }
+  addQuestions(BANK);
 
   window.PP_QUESTIONS = QUESTIONS;
+  window.PP_addQuestions = addQuestions;
 })();

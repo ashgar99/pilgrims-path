@@ -73,10 +73,11 @@
   /* ---------- question state ---------- */
   function qs(id) { return S.q[id] || { s: 0, c: 0, l: 0, days: [], st: "new" }; }
   function statusRank(st) { return st === "missed" || st === "review" ? 0 : st === "new" ? 1 : st === "seen" ? 2 : 3; }
-  function recordAnswer(q, correct, helped) {
+  function recordAnswer(q, correct, helped, lvl) {
     const s = Object.assign({}, qs(q.id));
     s.days = (s.days || []).slice();
     s.s += 1; s.l = Date.now();
+    if (lvl >= 0) s.lv = lvl; // the level it was last shown on, for spacing repeats
     if (correct && !helped) {
       s.c += 1;
       const t = today();
@@ -120,7 +121,12 @@
         if ((counts[q.f] || 0) >= caps[q.f]) continue;
         const st = qs(q.id);
         const age = st.l ? Math.exp(-(now - st.l) / (3 * 86400000)) : 0;
-        const score = (themes.has(q.theme) ? 0 : 4) + 5 * Math.abs(q.d - d) + statusRank(st.st)
+        // Spacing: a question shown in the last few levels gives way to an unseen one, even from
+        // another theme. Missed questions may come back sooner, as review.
+        const gap = st.lv === undefined ? Infinity : Math.abs(idx - st.lv);
+        const review = st.st === "missed" || st.st === "review";
+        const spacing = review ? (gap < 5 ? 7 : 0) : (gap < 15 ? 7 : gap < 45 ? 3 : 0);
+        const score = (themes.has(q.theme) ? 0 : 4) + 5 * Math.abs(q.d - d) + statusRank(st.st) + spacing
           + (recent.has(q.id) ? 20 : 0) + 0.5 * age + Math.random() * 0.99;
         if (score < bestScore) { bestScore = score; best = q; }
       }
@@ -534,7 +540,7 @@
     if (q.f === "order") correct = it.picked.join(",") === "0,1,2";
     else correct = it.sel === q.a;
     play.results[play.i] = { correct, helped: it.help };
-    recordAnswer(q, correct, it.help);
+    recordAnswer(q, correct, it.help, play.idx);
     save();
     correct ? sfx.right() : sfx.wrong();
     render();
